@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NovaVoice AI | Intelligent Voice Assistant</title>
+    <!-- Tailwind CSS + Font Awesome + Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- Framer Motion via ESM (CDN) and React Hot Toast -->
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-hot-toast@2.4.1/dist/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+            min-height: 100vh;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 10px;
+        }
+        /* Glassmorphism effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .mic-pulse {
+            box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
+            animation: pulse-ring 1.5s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5); }
+            80% { box-shadow: 0 0 0 20px rgba(79, 70, 229, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+        .waveform {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 40px;
+        }
+        .waveform span {
+            width: 4px;
+            height: 100%;
+            background: #4f46e5;
+            border-radius: 10px;
+            animation: wave 0.8s ease-in-out infinite;
+        }
+        .waveform span:nth-child(1) { animation-delay: 0.0s; height: 20px; }
+        .waveform span:nth-child(2) { animation-delay: 0.1s; height: 32px; }
+        .waveform span:nth-child(3) { animation-delay: 0.2s; height: 40px; }
+        .waveform span:nth-child(4) { animation-delay: 0.3s; height: 28px; }
+        .waveform span:nth-child(5) { animation-delay: 0.4s; height: 20px; }
+        @keyframes wave {
+            0%, 100% { transform: scaleY(0.5); opacity: 0.6; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+        .message-bubble-user {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            border-radius: 24px 24px 8px 24px;
+        }
+        .message-bubble-ai {
+            background: rgba(255,255,255,0.9);
+            border-radius: 24px 24px 24px 8px;
+            border: 1px solid #e0e7ff;
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+    </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+    // ================ Mock AI Voice Response Engine (Gemini-like) ================
+    // Simulates intelligent voice replies with dynamic context & personality
+    class SmartVoiceEngine {
+        constructor() {
+            this.contextMemory = []; // simple memory of last 4 exchanges
+            this.greetings = ["Hey there! I'm Nova, your AI voice agent. How can I assist you today?", 
+                              "Hello! Ready to help with anything you need. What's on your mind?",
+                              "Hi! Nova here. Go ahead, I'm listening — ask me anything."];
+            this.fallback = ["Interesting! Could you elaborate a bit more?", 
+                             "I'm processing that. Tell me more!", 
+                             "Got it! Let me think... Can you rephrase that?", 
+                             "Hmm, let me assist you better. What would you like to know?"];
+        }
+
+        async generateResponse(userText) {
+            // Store user input in memory
+            this.contextMemory.push({ role: "user", content: userText });
+            if (this.contextMemory.length > 6) this.contextMemory.shift();
+
+            const lowerInput = userText.toLowerCase();
+            
+            // Simulate natural delay like real AI voice agents
+            await new Promise(resolve => setTimeout(resolve, 400 + Math.random() * 400));
+            
+            // Intelligent intent recognition
+            if (lowerInput.includes("hello") || lowerInput.includes("hi") || lowerInput.includes("hey")) {
+                return this.greetings[Math.floor(Math.random() * this.greetings.length)];
+            }
+            if (lowerInput.includes("how are you") || lowerInput.includes("how's it going")) {
+                return "I'm doing fantastic! Energized and ready to assist you. How about yourself?";
+            }
+            if (lowerInput.includes("weather") || lowerInput.includes("temperature")) {
+                return "Currently, I can’t fetch live weather, but I can tell you it's always a great day to chat with AI! Want me to help you with something else?";
+            }
+            if (lowerInput.includes("thank") || lowerInput.includes("thanks")) {
+                return "You're absolutely welcome! It's my pleasure to assist. Anything else I can help with?";
+            }
+            if (lowerInput.includes("stop") || lowerInput.includes("exit") || lowerInput.includes("goodbye")) {
+                return "Thanks for chatting! Just click the microphone to continue any time. Have a wonderful day!";
+            }
+            if (lowerInput.includes("joke") || lowerInput.includes("funny")) {
+                const jokes = ["Why do programmers prefer dark mode? Because light attracts bugs! 😄", 
+                               "What do you call an AI that sings? A 'neural network'! 🎤",
+                               "Why did the AI go to art school? To learn how to draw better conclusions!"];
+                return jokes[Math.floor(Math.random() * jokes.length)];
+            }
+            if (lowerInput.includes("your name") || lowerInput.includes("who are you")) {
+                return "I'm Nova, your advanced AI voice assistant powered by next-gen neural architecture. Think of me as your friendly Gemini-level AI!";
+            }
+            if (lowerInput.includes("capabilities") || lowerInput.includes("what can you do")) {
+                return "I can answer questions, tell jokes, have meaningful conversations, remember context, and provide intelligent voice assistance — just like a pro AI agent!";
+            }
+            
+            // Context-aware fallback: generate relevant reply based on previous memory
+            if (this.contextMemory.length > 1) {
+                const lastUserMsg = this.contextMemory[this.contextMemory.length-2]?.content || "";
+                if (lastUserMsg.includes("?") && userText.length > 3) {
+                    return `Great question! Based on what you shared, I'd say: ${userText.substring(0, 60)}... Let's dive deeper. Want me to explain more?`;
+                }
+            }
+            
+            // Smart dynamic responses
+            const smartResponses = [
+                `I hear you saying "${userText.substring(0, 50)}". That's really insightful! Let me help you explore that further.`,
+                `Got it! ${userText.length > 30 ? "That's an interesting point." : "Thanks for sharing."} How can I support you next?`,
+                `Awesome! I'm processing that. As your AI voice agent, I'm here to provide clear answers. Anything specific you'd like to know?`,
+                `Understood. ${userText.includes("?") ? "Let me find the best answer for you." : "I'm happy to continue this conversation."} Feel free to ask follow-ups.`
+            ];
+            return smartResponses[Math.floor(Math.random() * smartResponses.length)];
+        }
+        
+        clearMemory() {
+            this.contextMemory = [];
+        }
+    }
+
+    // ================ React Components with full hooks & UI ================
+    const { useState, useEffect, useRef, useCallback } = React;
+    const { motion, AnimatePresence } = FramerMotion;
+    const toast = ReactHotToast;
+    
+    // Voice Agent Component (Core mic with persistent permission, stop control, live transcription)
+    const VoiceAgent = ({ addToHistory }) => {
+        const [isListening, setIsListening] = useState(false);
+        const [transcript, setTranscript] = useState("");
+        const [responseText, setResponseText] = useState("");
+        const [isProcessing, setIsProcessing] = useState(false);
+        const [permissionGranted, setPermissionGranted] = useState(false);
+        const recognitionRef = useRef(null);
+        const engineRef = useRef(new SmartVoiceEngine());
+        const synthRef = useRef(window.speechSynthesis);
+        const currentUtteranceRef = useRef(null);
+        
+        // Request one-time microphone permission on mount
+        useEffect(() => {
+            const initMicrophone = async () => {
+                try {
+                    // Just request permission, we'll use SpeechRecognition later separately
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach(track => track.stop()); // stop stream but permission persists
+                    setPermissionGranted(true);
+                    toast.success("🎤 Microphone access granted! Tap mic to start voice chat.", { duration: 3000 });
+                } catch (err) {
+                    console.error("Microphone permission error", err);
+                    setPermissionGranted(false);
+                    toast.error("Microphone permission required. Please allow access to use voice features.");
+                }
+            };
+            initMicrophone();
+            
+            // Cleanup speech on unmount
+            return () => {
+                if (synthRef.current) {
+                    synthRef.current.cancel();
+                }
+            };
+        }, []);
+        
+        // Initialize SpeechRecognition (Webkit/standard)
+        const initRecognition = useCallback(() => {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                toast.error("Your browser doesn't support voice recognition. Try Chrome/Edge/Safari.");
+                return null;
+            }
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;  // single utterance per session
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+            recognition.maxAlternatives = 1;
+            
+            recognition.onstart = () => {
+                setIsListening(true);
+                setTranscript("");
+                toast.success("🎙️ Listening... Speak now", { icon: "🎧", duration: 2000 });
+            };
+            
+            recognition.onresult = (event) => {
+                const spokenText = event.results[0][0].transcript;
+                setTranscript(spokenText);
+                processUserSpeech(spokenText);
+            };
+            
+            recognition.onerror = (event) => {
+                console.error("Recognition error", event.error);
+                setIsListening(false);
+                if (event.error === 'not-allowed') {
+                    toast.error("Microphone access denied. Please grant permission and refresh.");
+                } else {
+                    toast.error(`Voice error: ${event.error}. Try again.`);
+                }
+            };
+            
+            recognition.onend = () => {
+                setIsListening(false);
+            };
+            
+            return recognition;
+        }, []);
+        
+        const processUserSpeech = async (spokenText) => {
+            if (!spokenText.trim()) return;
+            setIsProcessing(true);
+            
+            // Add to global chat history
+            addToHistory({ role: 'user', content: spokenText, timestamp: Date.now() });
+            
+            // Get AI reply
+            const aiReply = await engineRef.current.generateResponse(spokenText);
+            setResponseText(aiReply);
+            
+            // Add AI reply to history
+            addToHistory({ role: 'assistant', content: aiReply, timestamp: Date.now() });
+            
+            // Speak the AI response with modern voice
+            speakResponse(aiReply);
+            setIsProcessing(false);
+        };
+        
+        const speakResponse = (text) => {
+            if (synthRef.current.speaking) {
+                synthRef.current.cancel();
+            }
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.95;
+            utterance.pitch = 1.05;
+            utterance.volume = 1;
+            // Try to select a premium voice (Google UK Female if available)
+            const voices = synthRef.current.getVoices();
+            const preferred = voices.find(voice => voice.name.includes('Google UK') || voice.name.includes('Samantha') || voice.lang === 'en-US');
+            if (preferred) utterance.voice = preferred;
+            
+            utterance.onend = () => {
+                currentUtteranceRef.current = null;
+            };
+            currentUtteranceRef.current = utterance;
+            synthRef.current.speak(utterance);
+        };
+        
+        const startListening = () => {
+            if (!permissionGranted) {
+                toast.error("Microphone permission not granted. Please reload and allow mic access.");
+                return;
+            }
+            if (isProcessing) {
+                toast("AI is thinking, please wait...");
+                return;
+            }
+            if (synthRef.current.speaking) {
+                synthRef.current.cancel();
+            }
+            if (recognitionRef.current) {
+                recognitionRef.current.abort();
+            }
+            const newRecognition = initRecognition();
+            if (newRecognition) {
+                recognitionRef.current = newRecognition;
+                newRecognition.start();
+            }
+        };
+        
+        const stopListening = () => {
+            if (recognitionRef.current) {
+                recognitionRef.current.abort();
+            }
+            if (synthRef.current.speaking) {
+                synthRef.current.cancel();
+            }
+            setIsListening(false);
+            toast("⏹️ Voice input stopped", { icon: "🛑" });
+        };
+        
+        // Update voices when loaded
+        useEffect(() => {
+            const loadVoices = () => {
+                synthRef.current.getVoices();
+            };
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+            loadVoices();
+        }, []);
+        
+        return (
+            <div className="flex flex-col items-center justify-center space-y-8">
+                {/* Main mic card with pulse animation */}
+                <motion.div 
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="relative flex flex-col items-center"
+                >
+                    <div className={`relative rounded-full p-8 ${isListening ? 'mic-pulse' : ''}`}>
+                        <button
+                            onClick={isListening ? stopListening : startListening}
+                            disabled={isProcessing}
+                            className={`w-36 h-36 rounded-full flex items-center justify-center transition-all duration-300 shadow-2xl ${
+                                isListening 
+                                    ? 'bg-red-500 hover:bg-red-600 ring-4 ring-red-300' 
+                                    : isProcessing 
+                                        ? 'bg-gray-400 cursor-not-allowed' 
+                                        : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700'
+                            }`}
+                        >
+                            {isListening ? (
+                                <i className="fas fa-stop text-5xl text-white"></i>
+                            ) : isProcessing ? (
+                                <i className="fas fa-spinner fa-pulse text-5xl text-white"></i>
+                            ) : (
+                                <i className="fas fa-microphone-alt text-5xl text-white"></i>
+                            )}
+                        </button>
+                    </div>
+                    <div className="mt-4 text-center">
+                        {isListening && (
+                            <div className="waveform mt-2 justify-center">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        )}
+                        <p className="text-sm font-medium text-gray-600 mt-3">
+                            {isListening ? "🎙️ Listening... tap STOP to cancel" : isProcessing ? "🧠 AI is crafting response..." : "🎤 Tap mic & speak naturally"}
+                        </p>
+                    </div>
+                </motion.div>
+                
+                {/* Live transcript & response display */}
+                <div className="w-full max-w-2xl space-y-4">
+                    {transcript && (
+                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1 }} className="glass-card rounded-2xl p-4">
+                            <p className="text-xs uppercase tracking-wide text-indigo-500 font-semibold">You said:</p>
+                            <p className="text-gray-800 text-lg font-medium mt-1">"{transcript}"</p>
+                        </motion.div>
+                    )}
+                    {responseText && !isProcessing && (
+                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1 }} className="glass-card rounded-2xl p-4 bg-indigo-50/40">
+                            <p className="text-xs uppercase tracking-wide text-purple-500 font-semibold flex items-center"><i className="fas fa-robot mr-1"></i> Nova AI says:</p>
+                            <p className="text-gray-800 text-lg font-medium mt-1">{responseText}</p>
+                        </motion.div>
+                    )}
+                </div>
+                
+                {/* Quick tips */}
+                <div className="flex flex-wrap gap-3 justify-center mt-4">
+                    <span className="px-3 py-1 bg-white/60 rounded-full text-xs text-gray-600"><i className="fas fa-comment-dots mr-1"></i> Ask anything</span>
+                    <span className="px-3 py-1 bg-white/60 rounded-full text-xs text-gray-600"><i className="fas fa-microphone-alt mr-1"></i> One-time permission</span>
+                    <span className="px-3 py-1 bg-white/60 rounded-full text-xs text-gray-600"><i className="fas fa-stop-circle mr-1"></i> Stop button control</span>
+                </div>
+            </div>
+        );
+    };
+    
+    // Chat History Component
+    const ChatHistory = ({ history, clearHistory }) => {
+        return (
+            <div className="w-full max-w-4xl mx-auto">
+                <div className="flex justify-between items-center mb-5">
+                    <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2"><i className="fas fa-history text-indigo-500"></i> Conversation Log</h2>
+                    {history.length > 0 && (
+                        <button onClick={clearHistory} className="px-4 py-2 text-sm bg-white/70 hover:bg-red-50 text-red-600 rounded-xl transition-all flex items-center gap-1">
+                            <i className="fas fa-trash-alt"></i> Clear History
+                        </button>
+                    )}
+                </div>
+                {history.length === 0 ? (
+                    <div className="glass-card rounded-2xl p-12 text-center">
+                        <i className="fas fa-comments text-5xl text-gray-300 mb-4"></i>
+                        <p className="text-gray-500 text-lg">No conversations yet. Start speaking with the Voice Agent!</p>
+                    </div>
+                ) : (
+                    <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                        {history.map((msg, idx) => (
+                            <motion.div 
+                                key={idx} 
+                                initial={{ opacity: 0, x: msg.role === 'user' ? 20 : -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: idx * 0.03 }}
+                                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                            >
+                                <div className={`max-w-[80%] p-4 ${msg.role === 'user' ? 'message-bubble-user text-white' : 'message-bubble-ai text-gray-800 shadow-sm'}`}>
+                                    <div className="flex items-center gap-2 mb-1">
+                                        {msg.role === 'user' ? <i className="fas fa-user-circle text-sm"></i> : <i className="fas fa-robot text-indigo-500 text-sm"></i>}
+                                        <span className="text-xs font-semibold opacity-80">{msg.role === 'user' ? 'You' : 'Nova AI'}</span>
+                                        <span className="text-[10px] opacity-60">{new Date(msg.timestamp).toLocaleTimeString()}</span>
+                                    </div>
+                                    <p className="text-sm md:text-base break-words">{msg.content}</p>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+    
+    // Main App Component
+    const App = () => {
+        const [activeTab, setActiveTab] = useState('agent');
+        const [isOnline, setIsOnline] = useState(navigator.onLine);
+        const [chatHistory, setChatHistory] = useState(() => {
+            const saved = localStorage.getItem('nova_chat_history');
+            return saved ? JSON.parse(saved) : [];
+        });
+        
+        useEffect(() => {
+            const handleOnline = () => setIsOnline(true);
+            const handleOffline = () => setIsOnline(false);
+            window.addEventListener('online', handleOnline);
+            window.addEventListener('offline', handleOffline);
+            return () => {
+                window.removeEventListener('online', handleOnline);
+                window.removeEventListener('offline', handleOffline);
+            };
+        }, []);
+        
+        useEffect(() => {
+            localStorage.setItem('nova_chat_history', JSON.stringify(chatHistory));
+        }, [chatHistory]);
+        
+        const addToHistory = (message) => {
+            setChatHistory(prev => [...prev, message]);
+        };
+        
+        const clearHistory = () => {
+            setChatHistory([]);
+            toast.success("Chat history cleared");
+        };
+        
+        return (
+            <div className="min-h-screen">
+                <ReactHotToast.Toaster 
+                    position="top-right"
+                    toastOptions={{
+                        duration: 3500,
+                        style: {
+                            background: '#1f2937',
+                            color: '#f3f4f6',
+                            borderRadius: '1rem',
+                        },
+                        success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
+                        error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } }
+                    }}
+                />
+                {!isOnline && (
+                    <div className="bg-amber-500 text-white text-center py-2 fixed top-0 left-0 right-0 z-50 font-medium">
+                        <i className="fas fa-wifi mr-2"></i> Offline mode: Voice AI features require internet. Reconnect.
+                    </div>
+                )}
+                <div className="container mx-auto px-4 py-6 md:py-10 max-w-6xl">
+                    <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-center mb-6 md:mb-10">
+                        <div className="inline-flex items-center gap-2 bg-white/40 backdrop-blur-sm px-5 py-2 rounded-full mb-3">
+                            <i className="fas fa-waveform text-indigo-500"></i>
+                            <span className="text-xs font-semibold text-indigo-700">AI-Powered Voice Agent</span>
+                        </div>
+                        <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-indigo-700 via-purple-700 to-indigo-800 bg-clip-text text-transparent">
+                            NovaVoice AI
+                        </h1>
+                        <p className="text-gray-600 text-md md:text-lg mt-2">Intelligent voice assistant • Listen, reply, remember context • Pro-level UX</p>
+                    </motion.div>
+                    
+                    <div className="flex justify-center mb-8 gap-3">
+                        <button
+                            onClick={() => setActiveTab('agent')}
+                            className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold transition-all duration-200 ${
+                                activeTab === 'agent' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white/60 text-gray-700 hover:bg-white/80'
+                            }`}
+                        >
+                            <i className="fas fa-microphone-alt text-lg"></i>
+                            <span>Voice Studio</span>
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('history')}
+                            className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-semibold transition-all duration-200 ${
+                                activeTab === 'history' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white/60 text-gray-700 hover:bg-white/80'
+                            }`}
+                        >
+                            <i className="fas fa-history text-lg"></i>
+                            <span>History</span>
+                        </button>
+                    </div>
+                    
+                    <AnimatePresence mode="wait">
+                        <motion.div
+                            key={activeTab}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -20 }}
+                            transition={{ duration: 0.25 }}
+                            className="bg-white/30 backdrop-blur-sm rounded-3xl p-6 md:p-8 shadow-xl border border-white/40"
+                        >
+                            {activeTab === 'agent' ? 
+                                <VoiceAgent addToHistory={addToHistory} /> : 
+                                <ChatHistory history={chatHistory} clearHistory={clearHistory} />
+                            }
+                        </motion.div>
+                    </AnimatePresence>
+                    
+                    <div className="text-center text-xs text-gray-400 mt-8">
+                        <i className="fas fa-lock mr-1"></i> One-time mic permission • AI remembers context • Stop anytime
+                    </div>
+                </div>
+            </div>
+        );
+    };
+    
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
